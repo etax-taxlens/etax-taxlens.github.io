@@ -59,29 +59,37 @@ button{font:700 14px inherit;font-family:inherit;border:0;background:#14306A;col
   function fail(){clearInterval(fake);document.getElementById('b').hidden=true;pc.textContent='';var m=document.getElementById('m');m.textContent='تعذر تحميل TAX Lens. تأكد من الاتصال بالإنترنت وحاول تاني.';
     var x=document.createElement('button');x.textContent='إعادة المحاولة';x.onclick=function(){location.reload()};m.parentNode.appendChild(x)}
   function cache(){try{return caches.open('tl-v1')}catch(e){return Promise.reject(e)}}
+  /* ADR-0017 (CR-2026-289): التطبيق موقّع بمفتاح على جهاز المالك بس. لما PUBKEY يتحط، البوابة مبتشغّلش غير نسخة توقيعها سليم، والنسخة المحفوظة بتتراجع كل مرة. من غير PUBKEY الشغل زي ما هو. */
+  var PUBKEY=null,SIGK='tl_sig_'+UI;
+  function vfy(h,sig){if(!PUBKEY)return Promise.resolve();if(!sig)return Promise.reject(new Error('nosig'));var S=crypto.subtle;
+    return S.importKey('jwk',PUBKEY,{name:'ECDSA',namedCurve:'P-256'},false,['verify']).then(function(k){var b=atob(String(sig).trim()),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return S.verify({name:'ECDSA',hash:'SHA-256'},k,u,new TextEncoder().encode(h))}).then(function(ok){if(!ok)throw new Error('badsig')})}
+  function signed(h){if(!PUBKEY)return Promise.resolve('');var R='fouadelwakil-debug/taxlens-data',L=[];
+    if(SHA)L.push('https://cdn.jsdelivr.net/gh/'+R+'@'+SHA+'/'+FILE+'.sig','https://raw.githubusercontent.com/'+R+'/'+SHA+'/'+FILE+'.sig');
+    L.push('https://raw.githubusercontent.com/'+R+'/main/'+FILE+'.sig?t='+Date.now());
+    var i=0;return(function next(){if(i>=L.length)return Promise.reject(new Error('badsig'));var u=L[i++];return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(sig){return vfy(h,sig).then(function(){return sig})}).catch(next)})()}
   function run(h){clearInterval(fake);prog(1);document.getElementById('b').classList.add('ok');var wait=Math.max(0,1500-(Date.now()-T0)),rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
     setTimeout(function(){if(rm){go();return}document.getElementById('w').classList.add('go');document.body.classList.add('out');setTimeout(go,480)},rm?0:wait+220);
     function go(){document.open();document.write(h);document.close()}}
-  function fromCache(){return cache().then(function(c){return c.match('app-'+UI)}).then(function(r){if(!r)throw new Error('none');return r.text()})}
+  function fromCache(){return cache().then(function(c){return c.match('app-'+UI)}).then(function(r){if(!r)throw new Error('none');return r.text()}).then(function(h){var sg='';try{sg=localStorage.getItem(SIGK)||''}catch(e){}return vfy(h,sg).then(function(){return h})})}
   /* cache-first: re-download the 5MB app only when version.json changes (CR-2026-033: republished so every CDN edge serves this loader) */
   var VURL='https://raw.githubusercontent.com/fouadelwakil-debug/taxlens-data/main/version.json',CVK='tl_cv_'+UI,CV='';try{CV=localStorage.getItem(CVK)||''}catch(e){}
-  function store(h,v){var ok=v&&h.indexOf("var MY='"+v+"'")>=0;cache().then(function(c){return c.put('app-'+UI,new Response(h,{headers:{'Content-Type':'text/html'}}))}).then(function(){try{localStorage.setItem(CVK,ok?v:'')}catch(e){}}).catch(function(){})}
+  function store(h,v,sig){var ok=v&&h.indexOf("var MY='"+v+"'")>=0;cache().then(function(c){return c.put('app-'+UI,new Response(h,{headers:{'Content-Type':'text/html'}}))}).then(function(){try{localStorage.setItem(CVK,ok?v:'');if(PUBKEY)localStorage.setItem(SIGK,sig||'')}catch(e){}}).catch(function(){})}
   function fresh(v){var to=new Promise(function(_,no){setTimeout(function(){no(new Error('slow'))},45000)});
     var api=function(){return get(API,{Accept:'application/vnd.github.raw+json'})};
     var pin=function(){/* exact build by commit: jsDelivr CDN (fast, compressed), then raw by commit */var R='fouadelwakil-debug/taxlens-data';return fetchT('https://cdn.jsdelivr.net/gh/'+R+'@'+SHA+'/'+FILE).catch(function(){return fetchT('https://raw.githubusercontent.com/'+R+'/'+SHA+'/'+FILE)})};
     var dl=(SHA?pin().catch(function(){return get(RAW)}):get(RAW).then(function(h){/* raw is CDN-cached ~5 min: if it is behind version.json, take the fresh copy from the API */return v&&h.indexOf("var MY='"+v+"'")<0?api().catch(function(){return h}):h}).catch(api))
-      .then(function(h){if(h.indexOf('TAX Lens')<0)throw new Error('bad');store(h,v);return h});
+      .then(function(h){if(h.indexOf('TAX Lens')<0)throw new Error('bad');return signed(h).then(function(sig){store(h,v,sig);return h})});
     /* on a slow line the download keeps going after the timeout and is saved for the next visit */
     return Promise.race([dl,to])}
-  function stale(){return fromCache().then(function(h){run(h);setTimeout(function(){try{var d=document.createElement('div');d.textContent='بتشوف نسخة محفوظة لأن التحميل كان بطيء. اعمل تحديث للصفحة عشان تاخد أحدث نسخة.';d.style.cssText='position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:99999;background:#D6202E;color:#fff;padding:10px 18px;border-radius:999px;font:700 13px Cairo,Tahoma,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer';d.onclick=function(){location.reload()};document.body.appendChild(d)}catch(e){}},1500)})}
+  function stale(e){var bs=e&&/sig/.test(e.message||'');if(bs)try{console.warn('[TL] new app version is not correctly signed; running the last verified copy')}catch(x){}return fromCache().then(function(h){run(h);setTimeout(function(){try{var d=document.createElement('div');d.textContent=bs?'بتشوف آخر نسخة سليمة، لأن النسخة الجديدة مش موقّعة صح. بلّغ الإدارة.':'بتشوف نسخة محفوظة لأن التحميل كان بطيء. اعمل تحديث للصفحة عشان تاخد أحدث نسخة.';d.style.cssText='position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:99999;background:#D6202E;color:#fff;padding:10px 18px;border-radius:999px;font:700 13px Cairo,Tahoma,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer';d.onclick=function(){location.reload()};document.body.appendChild(d)}catch(e){}},1500)})}
   var vt=new Promise(function(_,no){setTimeout(function(){no(new Error('vslow'))},6000)});
   var SHA='';
   Promise.race([fetch(VURL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){SHA=/^[0-9a-f]{40}$/.test(j.sha||'')?j.sha:'';return String(j.v||'')}),vt])
     .then(function(v){
       if(v&&CV===v)return fromCache().then(run).catch(function(){return fresh(v).then(run)});
-      return fresh(v).then(run).catch(function(){return stale()});
+      return fresh(v).then(run).catch(function(e){return stale(e)});
     },function(){ /* version check slow or failed: open the saved copy now, refresh it in the background */
-      return fromCache().then(function(h){run(h);get(RAW).then(function(n){if(n.indexOf('TAX Lens')>=0&&n!==h)store(n,'')}).catch(function(){})}).catch(function(){return fresh('').then(run)});
+      return fromCache().then(function(h){run(h);get(RAW).then(function(n){if(n.indexOf('TAX Lens')>=0&&n!==h)return signed(n).then(function(sig){store(n,'',sig)})}).catch(function(){})}).catch(function(){return fresh('').then(run)});
     }).catch(fail);
 })();
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
