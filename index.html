@@ -61,7 +61,7 @@ button{font:700 14px inherit;font-family:inherit;border:0;background:#14306A;col
   function cache(){try{return caches.open('tl-v1')}catch(e){return Promise.reject(e)}}
   /* ADR-0017 (CR-2026-289): التطبيق موقّع بمفتاح على جهاز المالك بس. لما PUBKEY يتحط، البوابة مبتشغّلش غير نسخة توقيعها سليم، والنسخة المحفوظة بتتراجع كل مرة. من غير PUBKEY الشغل زي ما هو. */
   /* ADR-0020 (CR-2026-321): أي مفتاح من دول مقبول: مفتاح المالك (احتياطي) ومفتاح GitHub اللي بيوقّع أوتوماتيك. */
-  var PUBKEYS=[{"kty":"EC","crv":"P-256","x":"c4DTm1erkCBDZxSD01qpF9hZnQ_fbHuadvmKFRTZNWI","y":"HBsjXWvMiDaKmCxA5yBJmAVmUaKYeJ2SUjmA7DH62FA"}];
+  var PUBKEYS=[{"kty":"EC","crv":"P-256","x":"c4DTm1erkCBDZxSD01qpF9hZnQ_fbHuadvmKFRTZNWI","y":"HBsjXWvMiDaKmCxA5yBJmAVmUaKYeJ2SUjmA7DH62FA"},{"kty":"EC","crv":"P-256","x":"LWJ8ztxMbokIKfeirJE812oKMPQ8aFUrUKkAPLXNdgk","y":"JICAbjDjvbr0xsymkZeHBY_0I5AxtIM_nUd9-Z-hOgs"}];
   var PUBKEY=PUBKEYS.length?PUBKEYS:null,SIGK='tl_sig_'+UI;
   function vfy(h,sig){if(!PUBKEY)return Promise.resolve();if(!sig)return Promise.reject(new Error('nosig'));var S=crypto.subtle;
     return Promise.resolve().then(function(){var b=atob(String(sig).trim()),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);var d=new TextEncoder().encode(h);
