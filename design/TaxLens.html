@@ -1,0 +1,36 @@
+<!doctype html><html dir=rtl lang=ar><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Tax Lens | نظرة تنفيذية</title><style>
+*{box-sizing:border-box}body{margin:0;font:16px Arial;color:#102952;background:#f2f6fc}header,nav,.line,.btns{display:flex;align-items:center;gap:12px}header,.line{justify-content:space-between}header{padding:17px 5%;background:white}strong{font:bold 23px Arial}em{color:#d6202e;font-style:normal}small{color:#546781}main{width:90%;max-width:1400px;margin:24px auto}button,select{cursor:pointer;border:0;font:bold 15px Arial;color:inherit;padding:12px;border-radius:10px;background:#e7eef9}nav{overflow:auto;margin-bottom:16px}nav button{white-space:nowrap;background:none}nav .on{background:white;color:#14306a;border-bottom:3px solid #d6202e}
+article{background:radial-gradient(ellipse at 15% 110%,#23519e,transparent 65%),#0c214b;border-radius:24px;color:white;display:grid;grid-template-columns:1fr 1.35fr;gap:22px;padding:32px;align-items:center}article small{color:#c4dafa}h1{font-size:clamp(21px,2.2vw,34px);margin:14px 0}article b{display:block;font-size:clamp(40px,4vw,66px);margin:10px 0}span{color:#566a85}article span{color:#7ff0ce}svg{display:block;width:100%;overflow:visible}.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}h3{margin:0 0 18px}.main b{display:block}.ft{margin-top:18px}.btns button{flex:1}.tile{min-width:0}.pan{background:white;padding:20px;margin:18px 0}td,th{padding:12px;text-align:right;border-bottom:1px solid #dde5ef}table{border-collapse:collapse;width:100%}.pan{overflow:auto}footer{margin-top:20px;color:#546781}.plot{min-width:0} @media(max-width:1000px){.tiles{grid-template-columns:1fr 1fr}}@media(max-width:680px){article,.tiles{grid-template-columns:1fr}article{padding:20px}h2{font-size:19px}main{margin-top:14px}header small{font-size:11px}td,th{padding:8px}strong{font-size:18px}}@media(prefers-reduced-motion:no-preference){polyline{animation:draw .8s ease-out}@keyframes draw{from{stroke-dashoffset:100}}}
+@media screen {
+#tl-home#tl-home{background:#f2f6fc!important;color:#102952}
+#tl-home :is(#tlh2 .tile,#tlh2 .pan,#tl-grid .tl-card,.im-b-stk .sy),:is(#plat-tsrf .ex-card,#plat-reta .card,#plat-pay .sp-card,#plat-simp .sp-card,.im-stage){
+border-radius:20px!important;box-shadow:0 8px 26px #112d5910,0 1px 3px #112d590c!important;outline:1px solid #14306a12;font-variant-numeric:tabular-nums}
+#tl-home #tlh2 .tile{border-top:0!important;background:linear-gradient(120deg,#fff,#f9fbff)!important;padding:20px!important}
+#tl-home #tlh2 .tile .main b{color:#102952!important;letter-spacing:-.035em;font:800 clamp(28px,2.6vw,42px)/1.25 Arial!important}
+#tl-home #tlh2 .tile .ft .btns button{background:#14306a!important;border-radius:11px!important}
+#tl-home #tlh2 .tile .ft .btns button.st{background:#edf3ff!important;color:#14306a!important}
+#tl-home .im-b-nav [aria-current=true],#plat-tsrf .ex-tabs .ex-tab.on,.im-modes .im-btn.on{background:#14306a!important;color:white!important;box-shadow:inset 0 -3px #d6202e}
+#tl-home .im-b-foc .fx{border-inline-start:4px solid #d6202e;padding-inline-start:16px}
+#dash-root :is(.ex-tbl,.tbl) tbody tr:hover{background:#edf4ff}
+#dash-root :is(button,a,[tabindex]):focus-visible{outline:3px solid #377dec!important;outline-offset:3px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+#tl-home #tlh2 .tile{transition:translate .24s,box-shadow .24s}
+#tl-home #tlh2 .tile:hover{translate:0 -4px;box-shadow:0 14px 30px #14306a20!important}
+}
+}
+</style><body id=dash-root><header><strong dir=ltr>TAX <em>Lens</em></strong><small>معاينة التصميم · بيانات تجريبية</small><strong dir=ltr>e<em>Tax</em></strong></header>
+<main id=tl-home><nav></nav><section id=tlh2><article></article><div class=line><h2 id=title></h2><select aria-label="فترة المقارنة" onchange="render()"><option value=6>آخر ٦ أشهر</option><option value=3>آخر ٣ أشهر</option></select></div><div class=tiles></div><div id=details></div></section><footer>جميع الأرقام للتوضيح فقط · يونيو – نوفمبر ٢٠٢٦</footer></main>
+<script>
+const names=['التصرفات العقارية','الضرائب العقارية','التسهيلات الضريبية','منظومة المرتبات'],units=['إقرار بيع','إقرار عقاري','طلب تسجيل','جهة عمل'],data=[[12300,14100,13600,16700,15900,18700],[41300,46100,48900,44100,50100,52300],[7100,7800,8200,8600,7900,9050],[3200,3420,3650,3370,3700,4210]],months=['يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر'],q=s=>document.querySelector(s),fmt=n=>n.toLocaleString('en-US')
+let mode=0,k=0
+function show(m,i){mode=m;k=i;render();window.scrollTo(0,0)}
+function render(){
+let len=+q('select').value,series=data.map(a=>a.slice(-len)),labels=months.slice(-len),a=series[k],total=b=>b.reduce((x,y)=>x+y),change=b=>((b.at(-1)/b.at(-2)-1)*100).toFixed(1)+'%',x=i=>20+i*460/(len-1),y=v=>150-110*(v-Math.min(...a))/(Math.max(...a)-Math.min(...a)),points=a.map((v,i)=>x(i)+','+y(v)).join(' ')
+q('nav').innerHTML=['نظرة تنفيذية','التحليل الشهري','مقارنة النمو'].map((t,i)=>'<button class="'+(i==mode?'on':'')+'" onclick="show('+i+',k)">'+t+'</button>').join('')
+q('article').innerHTML=`<div><small>إجمالي الفترة &nbsp; / &nbsp; ${units[k]}</small><h1>${names[k]}</h1><b>${fmt(total(a))}</b><span>↗ ${change(a)}</span> &nbsp; <small>نوفمبر مقارنة بأكتوبر</small></div><div class=plot><svg viewBox="0 0 500 202" role=img aria-label="الاتجاه الشهري"><defs><linearGradient id=g x2="0" y2="1"><stop stop-color="#68ccff" stop-opacity=".45"/><stop offset="1" stop-color="#68ccff" stop-opacity="0"/></linearGradient></defs><path d="M20 170 L${points} L480 170Z" fill="url(#g)"/><polyline pathLength="100" stroke-dasharray="100" points="${points}" fill="none" stroke="#84dcff" stroke-width="4" stroke-linejoin="round"/>${a.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="white"/><g text-anchor="middle" fill="white" font-size="15"><text x="${x(i)}" y="${y(v)-14}">${fmt(v)}</text><text x="${x(i)}" y="194">${labels[i]}</text></g>`).join('')}</svg></div>`
+q('#title').textContent=['أداء المنظومات','تفاصيل المنظومة','النمو من أول الفترة لآخرها'][mode]
+q('.tiles').innerHTML=mode?'':series.map((b,i)=>`<div class=tile><h3>${names[i]}</h3><div class=main><b>${fmt(total(b))}</b><span>${units[i]}</span></div><div class=ft><div class=btns><button onclick="show(1,${i})">التفاصيل</button><button class=st onclick="show(0,${i})">عرض الاتجاه</button></div></div></div>`).join('')
+let growth=b=>100*(b.at(-1)/b[0]-1)
+q('#details').innerHTML=mode===0?'':mode===1?`<div class=pan><select aria-label="المنظومة" onchange="show(1,+this.value)">${names.map((n,i)=>`<option value=${i} ${k===i?'selected':''}>${n}</option>`).join('')}</select><table class=tbl><thead><tr><th>الشهر</th><th>${units[k]}</th><th>التغير العددي</th></tr></thead><tbody>${a.map((v,i)=>`<tr><td>${labels[i]}</td><td>${fmt(v)}</td><td dir=ltr>${i?fmt(v-a[i-1]):'—'}</td></tr>`).join('')}</tbody></table></div>`:`<div class=pan>${[0,1,2,3].sort((i,j)=>growth(series[j])-growth(series[i])).map(i=>`<p class=line><button onclick="show(1,${i})">${names[i]}</button><b>${growth(series[i]).toFixed(1)}%</b></p><div style="height:7px;border-radius:5px;background:#326ac2;width:${growth(series[i])}%"></div>`).join('')}</div>`
+}render()
+</script></body></html>
